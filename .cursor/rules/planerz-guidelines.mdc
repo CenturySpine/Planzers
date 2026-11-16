@@ -68,6 +68,13 @@ These rules apply to **automated coding agents and assistants** (not an expectat
 - Obey user instructions that override or refine these defaults when they conflict.
 - **Sync obligation:** If you edit any one of `GUIDELINES.md`, `CLAUDE.md`, or `.cursor/rules/planerz-guidelines.mdc`, update the other two to match.
 
+### Reporting to the product owner (no repetition)
+
+- **Pending points only when new or changed:** List questions or actions awaiting the product owner only when they are new or have changed since your previous message. Never ask again about a point that was already decided.
+- **Never repeat yourself:** A pending point, an explanation, a file status, or a result already written in the conversation must not be rewritten in a later message while it is unchanged — the product owner has read it. A message contains only what is new since the previous one. If nothing is new, one line is enough, with no heading and no list.
+- **Automatic messages (hooks, tool reminders): one line at most.** When an automatic message asks again for an action that was already declined or explained (e.g. a hook requesting a commit or a push), answer in a single line, without re-explaining the rule and without relisting files or pending points.
+- **Never ask whether to commit or push:** Not in pending points, not elsewhere, not at the end of a unit of work. The "Git commits" rule above is unchanged: no commit or push without an explicit request; the product owner asks on their own when they want one. At most, mention once, in one line, that changes are uncommitted — without asking a question.
+
 ### Challenging requests (web / mobile / Flutter)
 
 - **Simplicity over "making it work at any cost":** Do not add complicated or clever code just to satisfy a literal wording when a simpler, conventional solution matches the intent and fits the stack.
