@@ -157,6 +157,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     try {
       final credential =
           await ref.read(authRepositoryProvider).signInWithGoogle();
+      if (credential == null) {
+        // Web redirect flow: the page reloads after Google answers; the
+        // auth gate ensures the user document on the new auth state.
+        return;
+      }
       if (credential.user != null) {
         await ref
             .read(usersRepositoryProvider)

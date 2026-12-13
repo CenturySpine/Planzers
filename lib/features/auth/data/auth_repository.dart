@@ -29,14 +29,27 @@ class AuthRepository {
   static const String _pendingEmailLinkEmailKey =
       'auth_pending_email_link_email';
 
-  Future<UserCredential> signInWithGoogle() async {
+  /// Returns null on web when the sign-in was started as a full-page
+  /// redirect (popup blocked): the app reloads after Google answers and
+  /// the auth gate picks the session up.
+  Future<UserCredential?> signInWithGoogle() async {
     final provider = GoogleAuthProvider()
       ..setCustomParameters({
         'prompt': 'select_account',
       });
 
     if (kIsWeb) {
-      return auth.signInWithPopup(provider);
+      try {
+        return await auth.signInWithPopup(provider);
+      } on FirebaseAuthException catch (error) {
+        // Embedded browsers often block popups: fall back to a redirect,
+        // which needs no popup window.
+        if (error.code == 'auth/popup-blocked') {
+          await auth.signInWithRedirect(provider);
+          return null;
+        }
+        rethrow;
+      }
     }
 
     final isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
