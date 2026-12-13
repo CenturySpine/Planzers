@@ -1,6 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:planerz/core/firebase/firebase_emulator_wiring.dart';
 import 'package:planerz/core/firebase/firebase_options_selector.dart';
@@ -56,15 +54,6 @@ class _FirebaseBootstrapState extends State<FirebaseBootstrap> {
       );
       configureFirestoreOfflineCache();
       await FirebaseEmulatorWiring.applyIfEnabled(widget.target);
-      if (kIsWeb) {
-        // Complete a pending Google sign-in redirect (fallback when the
-        // browser blocked the popup). The auth gate picks the session up.
-        try {
-          await FirebaseAuth.instance.getRedirectResult();
-        } catch (error) {
-          debugPrint('getRedirectResult failed: $error');
-        }
-      }
       return app;
     } on FirebaseException catch (error) {
       if (error.code == 'duplicate-app') {
