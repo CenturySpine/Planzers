@@ -168,11 +168,21 @@ function computeBalances(expenses, groupsMap = {}) {
     const bucket = result[currency];
 
     const shares = participantSharesForExpense(expense, participants, groupsMap);
-    for (const uid of participants) {
-      const share = shares[uid] ?? 0;
-      bucket[uid] = (bucket[uid] ?? 0) - share;
+    if (expense.operationType === 'debt') {
+      // Group debt: paidBy is the debtor, participants are the creditors.
+      // Mirror of an expense: debtor loses the total, each creditor gains its share.
+      for (const uid of participants) {
+        const share = shares[uid] ?? 0;
+        bucket[uid] = (bucket[uid] ?? 0) + share;
+      }
+      bucket[paidBy] = (bucket[paidBy] ?? 0) - amount;
+    } else {
+      for (const uid of participants) {
+        const share = shares[uid] ?? 0;
+        bucket[uid] = (bucket[uid] ?? 0) - share;
+      }
+      bucket[paidBy] = (bucket[paidBy] ?? 0) + amount;
     }
-    bucket[paidBy] = (bucket[paidBy] ?? 0) + amount;
   }
 
   return result;

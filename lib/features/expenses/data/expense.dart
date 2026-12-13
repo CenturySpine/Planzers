@@ -4,10 +4,16 @@ import 'package:planerz/features/expenses/data/expense_icon_catalog.dart';
 /// Expense currencies supported by the app (display + separate balance buckets).
 const Set<String> kSupportedExpenseCurrencies = {'EUR', 'USD'};
 
-/// Kind of row in `trips/{tripId}/expenses` (expense vs server-recorded settlement).
+/// Kind of row in `trips/{tripId}/expenses` (expense, group debt, or
+/// server-recorded settlement).
 enum ExpenseOperationType {
   expense,
   settlement,
+
+  /// Group debt: [TripExpense.paidBy] is the debtor and
+  /// [TripExpense.participantIds] are the creditors owed
+  /// [TripExpense.participantShares] (or an equal split of [TripExpense.amount]).
+  debt,
 }
 
 /// How the expense total is allocated across [participantIds].
@@ -45,6 +51,9 @@ class TripExpense {
 
   /// ISO-like code, e.g. `EUR`, `USD`.
   final String currency;
+
+  /// Payer for an [ExpenseOperationType.expense], debtor for an
+  /// [ExpenseOperationType.debt] (inverted semantics, see [operationType]).
   final String paidBy;
   final List<String> participantIds;
 
@@ -123,7 +132,7 @@ class TripExpense {
   }) {
     final map = <String, dynamic>{
       'groupId': groupId.trim(),
-      'operationType': 'expense',
+      'operationType': _operationTypeToFirestore(operationType),
       'title': title.trim(),
       'amount': amount,
       'currency': currency.trim().toUpperCase(),
@@ -152,7 +161,16 @@ class TripExpense {
 ExpenseOperationType _operationTypeFromFirestore(Object? raw) {
   final s = raw?.toString().trim().toLowerCase() ?? '';
   if (s == 'settlement') return ExpenseOperationType.settlement;
+  if (s == 'debt') return ExpenseOperationType.debt;
   return ExpenseOperationType.expense;
+}
+
+String _operationTypeToFirestore(ExpenseOperationType type) {
+  return switch (type) {
+    ExpenseOperationType.expense => 'expense',
+    ExpenseOperationType.settlement => 'settlement',
+    ExpenseOperationType.debt => 'debt',
+  };
 }
 
 ExpenseSplitMode _splitModeFromFirestore(Object? raw) {

@@ -502,10 +502,15 @@ class ExpensesRepository {
     String icon = kDefaultExpenseIconKey,
     ExpenseSplitMode splitMode = ExpenseSplitMode.equal,
     Map<String, double>? participantShares,
+    ExpenseOperationType operationType = ExpenseOperationType.expense,
   }) async {
     final user = auth.currentUser;
     if (user == null) {
       throw StateError('Utilisateur non connecte');
+    }
+
+    if (operationType == ExpenseOperationType.settlement) {
+      throw StateError('Type de ligne non autorise en ecriture client');
     }
 
     final cleanTripId = tripId.trim();
@@ -578,6 +583,7 @@ class ExpensesRepository {
         expenseDate.day,
       ),
       createdBy: user.uid,
+      operationType: operationType,
       splitMode: splitMode,
       participantShares: customShares ?? const {},
     );
@@ -604,10 +610,15 @@ class ExpensesRepository {
     String icon = kDefaultExpenseIconKey,
     ExpenseSplitMode splitMode = ExpenseSplitMode.equal,
     Map<String, double>? participantShares,
+    ExpenseOperationType operationType = ExpenseOperationType.expense,
   }) async {
     final user = auth.currentUser;
     if (user == null) {
       throw StateError('Utilisateur non connecte');
+    }
+
+    if (operationType == ExpenseOperationType.settlement) {
+      throw StateError('Type de ligne non autorise en ecriture client');
     }
 
     final cleanTripId = tripId.trim();
@@ -648,6 +659,9 @@ class ExpensesRepository {
       'title': cleanTitle,
       'amount': amount,
       'currency': cleanCurrency,
+      'operationType': operationType == ExpenseOperationType.debt
+          ? 'debt'
+          : 'expense',
       'paidBy': cleanPaidBy,
       'participantIds': participants,
       'icon': cleanIcon,

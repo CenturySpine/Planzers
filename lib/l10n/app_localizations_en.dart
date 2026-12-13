@@ -3199,6 +3199,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get expensesLineTypeLabel => 'Line type';
+
+  @override
+  String get expensesLineTypeExpense => 'Expense';
+
+  @override
+  String get expensesLineTypeDebt => 'Debt';
+
+  @override
+  String get expensesDebtorLabel => 'Debtor';
+
+  @override
+  String get expensesChooseDebtor => 'Choose a debtor';
+
+  @override
+  String get expensesCreditorsLabel => 'Creditors';
+
+  @override
+  String get expensesDebtType => 'Debt';
+
+  @override
+  String expensesDebtOwesTo(Object debtor, Object creditors) {
+    return '$debtor owes $creditors';
+  }
+
+  @override
   String get expensesDateLabel => 'Expense date';
 
   @override
@@ -7611,6 +7637,32 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   @override
   String expensesPaidByWithLabel(Object label) {
     return 'Paid by $label';
+  }
+
+  @override
+  String get expensesLineTypeLabel => 'Line type';
+
+  @override
+  String get expensesLineTypeExpense => 'Expense';
+
+  @override
+  String get expensesLineTypeDebt => 'Debt';
+
+  @override
+  String get expensesDebtorLabel => 'Debtor';
+
+  @override
+  String get expensesChooseDebtor => 'Choose a debtor';
+
+  @override
+  String get expensesCreditorsLabel => 'Creditors';
+
+  @override
+  String get expensesDebtType => 'Debt';
+
+  @override
+  String expensesDebtOwesTo(Object debtor, Object creditors) {
+    return '$debtor owes $creditors';
   }
 
   @override

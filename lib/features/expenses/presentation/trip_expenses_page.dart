@@ -798,6 +798,14 @@ class _ExpensePostPanelState extends ConsumerState<_ExpensePostPanel> {
               if (expense.operationType == ExpenseOperationType.settlement) {
                 continue;
               }
+              if (expense.operationType == ExpenseOperationType.debt) {
+                // A debt is a cost only for the debtor; creditors are owed money.
+                if (expense.paidBy == viewerBillingUnitId) {
+                  result[expense.currency] =
+                      (result[expense.currency] ?? 0.0) + expense.amount;
+                }
+                continue;
+              }
               if (!expense.participantIds.contains(viewerBillingUnitId)) continue;
               final double share;
               if (expense.splitMode == ExpenseSplitMode.customAmounts) {
@@ -1933,7 +1941,7 @@ class _SettlementBalanceRow extends StatelessWidget {
     final amountColor = isCreditor
         ? pz.success
         : isDebtor
-            ? AppTokens.primary
+            ? cs.error
             : cs.onSurfaceVariant;
 
     return Container(
@@ -2328,11 +2336,14 @@ class _ExpenseCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final isSettlement = e.operationType == ExpenseOperationType.settlement;
+    final isDebt = e.operationType == ExpenseOperationType.debt;
     final paidByLabel =
         memberLabels[e.paidBy] ?? l10n.tripParticipantsTraveler;
     final title = isSettlement
         ? l10n.expensesSettlementType
-        : (e.title.isEmpty ? l10n.activitiesUntitled : e.title);
+        : (e.title.isEmpty
+            ? (isDebt ? l10n.expensesDebtType : l10n.activitiesUntitled)
+            : e.title);
 
     final splitKey =
         e.splitMode == ExpenseSplitMode.customAmounts ? 'custom' : 'equal';
@@ -2348,13 +2359,21 @@ class _ExpenseCard extends StatelessWidget {
           );
     final delta = isSettlement
         ? null
-        : viewerExpenseDelta(
-            viewerBillingUnitId: viewerBillingUnitId,
-            paidBy: e.paidBy,
-            participantIds: e.participantIds,
-            amount: e.amount,
-            share: share,
-          );
+        : isDebt
+            ? viewerDebtDelta(
+                viewerBillingUnitId: viewerBillingUnitId,
+                debtorId: e.paidBy,
+                creditorIds: e.participantIds,
+                amount: e.amount,
+                share: share,
+              )
+            : viewerExpenseDelta(
+                viewerBillingUnitId: viewerBillingUnitId,
+                paidBy: e.paidBy,
+                participantIds: e.participantIds,
+                amount: e.amount,
+                share: share,
+              );
 
     return Material(
       color: AppTokens.surface,
@@ -2371,7 +2390,7 @@ class _ExpenseCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!isSettlement)
+              if (!isSettlement && !isDebt)
                 Container(
                   width: 42,
                   height: 42,
@@ -2385,6 +2404,8 @@ class _ExpenseCard extends StatelessWidget {
                     size: 22,
                   ),
                 )
+              else if (isDebt)
+                Icon(PhosphorIconsRegular.hand, color: AppTokens.secondary, size: 28)
               else
                 Icon(PhosphorIconsRegular.arrowsLeftRight, color: AppTokens.secondary, size: 28),
               const SizedBox(width: 10),
@@ -2415,7 +2436,16 @@ class _ExpenseCard extends StatelessWidget {
                                           l10n.tripParticipantsTraveler,
                                     )
                                   : l10n.expensesSettlementType)
-                              : l10n.expensesPaidByWithLabel(paidByLabel),
+                              : isDebt
+                                  ? l10n.expensesDebtOwesTo(
+                                      paidByLabel,
+                                      e.participantIds
+                                          .map((id) =>
+                                              memberLabels[id] ??
+                                              l10n.tripParticipantsTraveler)
+                                          .join(', '),
+                                    )
+                                  : l10n.expensesPaidByWithLabel(paidByLabel),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: AppTokens.onSurfaceVariant,
                               ),
@@ -2469,7 +2499,9 @@ class _ExpenseCard extends StatelessWidget {
                               formatExpenseMoney(e.currency, -delta, locale: locale),
                             ),
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: delta > 0 ? AppTokens.success : AppTokens.primary,
+                            color: delta > 0
+                                ? AppTokens.success
+                                : Theme.of(context).colorScheme.error,
                             fontWeight: FontWeight.w600,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),

@@ -66,6 +66,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   final Set<String> _participantIds = {};
   DateTime _expenseDate = DateTime.now();
   ExpenseSplitMode _splitMode = ExpenseSplitMode.equal;
+  ExpenseOperationType _operationType = ExpenseOperationType.expense;
   final Map<String, TextEditingController> _shareControllers = {};
   bool _saving = false;
 
@@ -197,7 +198,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final paidBy = _paidBy;
     if (paidBy == null || paidBy.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.expensesChoosePayer)),
+        SnackBar(
+          content: Text(_operationType == ExpenseOperationType.debt
+              ? l10n.expensesChooseDebtor
+              : l10n.expensesChoosePayer),
+        ),
       );
       return;
     }
@@ -226,6 +231,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             icon: _iconKey,
             splitMode: _splitMode,
             participantShares: shares,
+            operationType: _operationType,
           );
       final attachmentsFailed = await _uploadPendingAttachments(expenseId);
       if (!mounted) return;
@@ -287,6 +293,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       paidBy: _paidBy,
                       expenseDate: _expenseDate,
                       splitMode: _splitMode,
+                      operationType: _operationType,
                       participantIds: _participantIds,
                       shareControllers: _shareControllers,
                       members: members,
@@ -295,6 +302,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       currentUserMemberId: widget.currentUserMemberId,
                       groupParts: groupParts,
                       locale: locale,
+                      onOperationTypeChanged: (v) => setState(() => _operationType = v),
                       onIconPick: () async {
                         final picked = await showExpenseIconPickerSheet(
                           context,
@@ -403,6 +411,7 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
   late Set<String> _participantIds;
   late DateTime _expenseDate;
   late ExpenseSplitMode _splitMode;
+  late ExpenseOperationType _operationType;
   final Map<String, TextEditingController> _shareControllers = {};
   late bool _editing;
   bool _saving = false;
@@ -437,6 +446,9 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
       widget.expense.expenseDate.day,
     );
     _splitMode = widget.expense.splitMode;
+    _operationType = widget.expense.operationType == ExpenseOperationType.debt
+        ? ExpenseOperationType.debt
+        : ExpenseOperationType.expense;
     if (_splitMode == ExpenseSplitMode.customAmounts) {
       final n = _participantIds.length;
       final each = n > 0 ? widget.expense.amount / n : 0.0;
@@ -575,7 +587,11 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
     final paidBy = _paidBy;
     if (paidBy == null || paidBy.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.expensesChoosePayer)),
+        SnackBar(
+          content: Text(_operationType == ExpenseOperationType.debt
+              ? l10n.expensesChooseDebtor
+              : l10n.expensesChoosePayer),
+        ),
       );
       return;
     }
@@ -604,6 +620,7 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
             icon: _iconKey,
             splitMode: _splitMode,
             participantShares: shares,
+            operationType: _operationType,
           );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -642,6 +659,9 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
             participantShares: source.splitMode == ExpenseSplitMode.customAmounts
                 ? source.participantShares
                 : null,
+            operationType: source.operationType == ExpenseOperationType.debt
+                ? ExpenseOperationType.debt
+                : ExpenseOperationType.expense,
           );
       if (!mounted) return;
       final duplicated = TripExpense(
@@ -656,6 +676,9 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
         expenseDate: source.expenseDate,
         icon: source.icon,
         createdBy: source.createdBy,
+        operationType: source.operationType == ExpenseOperationType.debt
+            ? ExpenseOperationType.debt
+            : ExpenseOperationType.expense,
         splitMode: source.splitMode,
         participantShares: source.participantShares,
       );
@@ -762,6 +785,7 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
                       paidBy: _paidBy,
                       expenseDate: _expenseDate,
                       splitMode: _splitMode,
+                      operationType: _operationType,
                       participantIds: _participantIds,
                       shareControllers: _shareControllers,
                       members: members,
@@ -770,6 +794,9 @@ class _ExpenseDetailsPageState extends ConsumerState<ExpenseDetailsPage> {
                       currentUserMemberId: widget.currentUserMemberId,
                       groupParts: groupParts,
                       locale: locale,
+                      onOperationTypeChanged: _editing
+                          ? (v) => setState(() => _operationType = v)
+                          : null,
                       onIconPick: _editing
                           ? () async {
                               final picked = await showExpenseIconPickerSheet(
@@ -844,6 +871,7 @@ class _ExpenseFormBody extends StatelessWidget {
     required this.paidBy,
     required this.expenseDate,
     required this.splitMode,
+    required this.operationType,
     required this.participantIds,
     required this.shareControllers,
     required this.members,
@@ -852,6 +880,7 @@ class _ExpenseFormBody extends StatelessWidget {
     required this.currentUserMemberId,
     required this.groupParts,
     required this.locale,
+    required this.onOperationTypeChanged,
     required this.onIconPick,
     required this.onCurrencyChanged,
     required this.onPaidByChanged,
@@ -868,6 +897,7 @@ class _ExpenseFormBody extends StatelessWidget {
   final String? paidBy;
   final DateTime expenseDate;
   final ExpenseSplitMode splitMode;
+  final ExpenseOperationType operationType;
   final Set<String> participantIds;
   final Map<String, TextEditingController> shareControllers;
   final List<String> members;
@@ -876,6 +906,7 @@ class _ExpenseFormBody extends StatelessWidget {
   final String? currentUserMemberId;
   final Map<String, double> groupParts;
   final String locale;
+  final ValueChanged<ExpenseOperationType>? onOperationTypeChanged;
   final Future<void> Function()? onIconPick;
   final ValueChanged<String>? onCurrencyChanged;
   final ValueChanged<String?>? onPaidByChanged;
@@ -890,6 +921,7 @@ class _ExpenseFormBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isDebt = operationType == ExpenseOperationType.debt;
     final active = members.where(participantIds.contains).toList();
     final totalParts =
         active.fold<double>(0, (s, id) => s + (groupParts[id] ?? 1.0));
@@ -912,6 +944,23 @@ class _ExpenseFormBody extends StatelessWidget {
             l10n.expensesNoAllowedTravelerInPostForShare,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
+        if (editing && onOperationTypeChanged != null) ...[
+          _OperationTypeToggle(
+            operationType: operationType,
+            onChanged: onOperationTypeChanged!,
+          ),
+          const SizedBox(height: 14),
+        ] else ...[
+          _FieldLabel(text: l10n.expensesLineTypeLabel),
+          Text(
+            isDebt ? l10n.expensesLineTypeDebt : l10n.expensesLineTypeExpense,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppTokens.deep,
+                ),
+          ),
+          const SizedBox(height: 14),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -991,7 +1040,7 @@ class _ExpenseFormBody extends StatelessWidget {
                   onTap: editing && onPaidByChanged != null
                       ? () => _showPayerSheet(context)
                       : null,
-                  label: l10n.expensesPaidByLabel,
+                  label: isDebt ? l10n.expensesDebtorLabel : l10n.expensesPaidByLabel,
                   value: paidBy != null ? memberLabel(paidBy!) : '—',
                   leading: CircleAvatar(
                     radius: 14,
@@ -1028,7 +1077,7 @@ class _ExpenseFormBody extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                l10n.expensesAmountSplit,
+                isDebt ? l10n.expensesCreditorsLabel : l10n.expensesAmountSplit,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -1097,6 +1146,7 @@ class _ExpenseFormBody extends StatelessWidget {
 
   Future<void> _showPayerSheet(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
+    final isDebt = operationType == ExpenseOperationType.debt;
     final sortedMembers = members.toList()
       ..sort(
         (a, b) => memberLabel(a)
@@ -1112,20 +1162,83 @@ class _ExpenseFormBody extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                l10n.expensesPaidByLabel,
+                isDebt ? l10n.expensesDebtorLabel : l10n.expensesPaidByLabel,
                 style: Theme.of(ctx).textTheme.titleMedium,
               ),
             ),
-            for (final id in sortedMembers)
-              ListTile(
-                title: Text(memberLabel(id)),
-                onTap: () => Navigator.pop(ctx, id),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final id in sortedMembers)
+                      _MemberPastille(
+                        label: memberLabel(id),
+                        onTap: () => Navigator.pop(ctx, id),
+                      ),
+                  ],
+                ),
               ),
+            ),
           ],
         ),
       ),
     );
     if (picked != null) onPaidByChanged?.call(picked);
+  }
+}
+
+/// Tappable member chip used in the payer/debtor picker sheet.
+class _MemberPastille extends StatelessWidget {
+  const _MemberPastille({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppTokens.surface,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AppTokens.divider),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: AppTokens.primarySoft,
+                child: Text(
+                  label.characters.first.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppTokens.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppTokens.deep,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -1342,6 +1455,84 @@ class _PickerTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _OperationTypeToggle extends StatelessWidget {
+  const _OperationTypeToggle({
+    required this.operationType,
+    required this.onChanged,
+  });
+
+  final ExpenseOperationType operationType;
+  final ValueChanged<ExpenseOperationType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    Widget btn(ExpenseOperationType type, IconData icon, String label) {
+      final on = operationType == type;
+      return Expanded(
+        child: Material(
+          color: on ? AppTokens.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: () => onChanged(type),
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 15, color: on ? Colors.white : AppTokens.deep),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: on ? Colors.white : AppTokens.deep,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(text: l10n.expensesLineTypeLabel),
+        Container(
+          width: 220,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: AppTokens.segmentTrack,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              btn(
+                ExpenseOperationType.expense,
+                PhosphorIconsRegular.receipt,
+                l10n.expensesLineTypeExpense,
+              ),
+              btn(
+                ExpenseOperationType.debt,
+                PhosphorIconsRegular.hand,
+                l10n.expensesLineTypeDebt,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

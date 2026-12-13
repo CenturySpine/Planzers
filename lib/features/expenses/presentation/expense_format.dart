@@ -71,3 +71,24 @@ double? viewerExpenseDelta({
   }
   return null;
 }
+
+/// Viewer delta on a group debt: positive = viewer is owed money.
+/// The debtor (paidBy) owes the total; each creditor (participant) is owed
+/// its share — the mirror of [viewerExpenseDelta].
+double? viewerDebtDelta({
+  required String? viewerBillingUnitId,
+  required String debtorId,
+  required List<String> creditorIds,
+  required double amount,
+  required double share,
+}) {
+  final me = viewerBillingUnitId?.trim();
+  if (me == null || me.isEmpty) return null;
+  if (debtorId == me) {
+    return -amount;
+  }
+  if (creditorIds.contains(me)) {
+    return share;
+  }
+  return null;
+}

@@ -198,3 +198,139 @@ test('balancesForClientFirestore and balancesForSuggestions diverge below thresh
   });
   assert.equal(suggestTransfers(balancesForSuggestions(balances)).length, 0);
 });
+
+test('computeBalances with group debt (equal split): debtor loses total, creditors gain shares', () => {
+  // "X doit 58 € à A, B, C, D, E" (11.60 € chacun).
+  const expenses = [
+    tripExpenseFromDoc(
+      fakeDoc('d1', {
+        groupId: 'g1',
+        operationType: 'debt',
+        amount: 58,
+        currency: 'EUR',
+        paidBy: 'x',
+        participantIds: ['a', 'b', 'c', 'd', 'e'],
+        splitMode: 'equal',
+      })
+    ),
+  ];
+
+  const balances = computeBalances(expenses);
+  assert.ok(amountsMatch(balances.EUR.x, -58));
+  for (const creditor of ['a', 'b', 'c', 'd', 'e']) {
+    assert.ok(amountsMatch(balances.EUR[creditor], 11.6));
+  }
+
+  const suggestions = suggestTransfers(balances);
+  assert.equal(suggestions.length, 5);
+  for (const s of suggestions) {
+    assert.equal(s.fromParticipantId, 'x');
+    assert.ok(amountsMatch(s.amount, 11.6));
+    assert.equal(s.currency, 'EUR');
+  }
+});
+
+test('computeBalances with group debt (custom amounts and multiple currencies)', () => {
+  const expenses = [
+    tripExpenseFromDoc(
+      fakeDoc('d1', {
+        groupId: 'g1',
+        operationType: 'debt',
+        amount: 30,
+        currency: 'EUR',
+        paidBy: 'x',
+        participantIds: ['a', 'b'],
+        splitMode: 'custom',
+        participantShares: { a: 10, b: 20 },
+      })
+    ),
+    tripExpenseFromDoc(
+      fakeDoc('d2', {
+        groupId: 'g1',
+        operationType: 'debt',
+        amount: 12,
+        currency: 'USD',
+        paidBy: 'y',
+        participantIds: ['a'],
+        splitMode: 'equal',
+      })
+    ),
+  ];
+
+  const balances = computeBalances(expenses);
+  assert.ok(amountsMatch(balances.EUR.x, -30));
+  assert.ok(amountsMatch(balances.EUR.a, 10));
+  assert.ok(amountsMatch(balances.EUR.b, 20));
+  assert.ok(amountsMatch(balances.USD.y, -12));
+  assert.ok(amountsMatch(balances.USD.a, 12));
+});
+
+test('computeBalances nets expense and debt between the same members', () => {
+  const expenses = [
+    tripExpenseFromDoc(
+      fakeDoc('e1', {
+        groupId: 'g1',
+        operationType: 'expense',
+        amount: 40,
+        currency: 'EUR',
+        paidBy: 'alice',
+        participantIds: ['alice', 'bob'],
+        splitMode: 'equal',
+      })
+    ),
+    tripExpenseFromDoc(
+      fakeDoc('d1', {
+        groupId: 'g1',
+        operationType: 'debt',
+        amount: 10,
+        currency: 'EUR',
+        paidBy: 'bob',
+        participantIds: ['alice'],
+        splitMode: 'equal',
+      })
+    ),
+  ];
+
+  const balances = computeBalances(expenses);
+  // alice: +20 (paid 40, her share 20) +10 (creditor on bob's debt) = +30 ; bob: -20 - 10 = -30.
+  assert.ok(amountsMatch(balances.EUR.alice, 30));
+  assert.ok(amountsMatch(balances.EUR.bob, -30));
+
+  const suggestions = suggestTransfers(balances);
+  assert.equal(suggestions.length, 1);
+  assert.equal(suggestions[0].fromParticipantId, 'bob');
+  assert.equal(suggestions[0].toParticipantId, 'alice');
+  assert.ok(amountsMatch(suggestions[0].amount, 30));
+});
+
+test('computeGroupSummary counts debts in post totals but not in paid-by totals', () => {
+  const expenses = [
+    tripExpenseFromDoc(
+      fakeDoc('e1', {
+        groupId: 'g1',
+        operationType: 'expense',
+        amount: 30,
+        currency: 'EUR',
+        paidBy: 'alice',
+        participantIds: ['alice', 'bob'],
+        splitMode: 'equal',
+      })
+    ),
+    tripExpenseFromDoc(
+      fakeDoc('d1', {
+        groupId: 'g1',
+        operationType: 'debt',
+        amount: 58,
+        currency: 'EUR',
+        paidBy: 'x',
+        participantIds: ['a', 'b', 'c', 'd', 'e'],
+        splitMode: 'equal',
+      })
+    ),
+  ];
+
+  const summary = computeGroupSummary(expenses);
+  assert.ok(amountsMatch(summary.postTotalsByCurrency.EUR, 88));
+  assert.ok(amountsMatch(summary.paidByTotalsByCurrency.alice.EUR, 30));
+  assert.equal(summary.paidByTotalsByCurrency.x, undefined);
+});

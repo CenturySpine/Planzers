@@ -3229,6 +3229,32 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get expensesLineTypeLabel => 'Type de ligne';
+
+  @override
+  String get expensesLineTypeExpense => 'Dépense';
+
+  @override
+  String get expensesLineTypeDebt => 'Dette';
+
+  @override
+  String get expensesDebtorLabel => 'Débiteur';
+
+  @override
+  String get expensesChooseDebtor => 'Choisir un débiteur';
+
+  @override
+  String get expensesCreditorsLabel => 'Créanciers';
+
+  @override
+  String get expensesDebtType => 'Dette';
+
+  @override
+  String expensesDebtOwesTo(Object debtor, Object creditors) {
+    return '$debtor doit à $creditors';
+  }
+
+  @override
   String get expensesDateLabel => 'Date de la dépense';
 
   @override
@@ -7683,6 +7709,32 @@ class AppLocalizationsFrFr extends AppLocalizationsFr {
   @override
   String expensesPaidByWithLabel(Object label) {
     return 'Payé par $label';
+  }
+
+  @override
+  String get expensesLineTypeLabel => 'Type de ligne';
+
+  @override
+  String get expensesLineTypeExpense => 'Dépense';
+
+  @override
+  String get expensesLineTypeDebt => 'Dette';
+
+  @override
+  String get expensesDebtorLabel => 'Débiteur';
+
+  @override
+  String get expensesChooseDebtor => 'Choisir un débiteur';
+
+  @override
+  String get expensesCreditorsLabel => 'Créanciers';
+
+  @override
+  String get expensesDebtType => 'Dette';
+
+  @override
+  String expensesDebtOwesTo(Object debtor, Object creditors) {
+    return '$debtor doit à $creditors';
   }
 
   @override

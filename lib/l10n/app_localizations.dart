@@ -5762,6 +5762,54 @@ abstract class AppLocalizations {
   /// **'Payé par {label}'**
   String expensesPaidByWithLabel(Object label);
 
+  /// No description provided for @expensesLineTypeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type de ligne'**
+  String get expensesLineTypeLabel;
+
+  /// No description provided for @expensesLineTypeExpense.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépense'**
+  String get expensesLineTypeExpense;
+
+  /// No description provided for @expensesLineTypeDebt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dette'**
+  String get expensesLineTypeDebt;
+
+  /// No description provided for @expensesDebtorLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Débiteur'**
+  String get expensesDebtorLabel;
+
+  /// No description provided for @expensesChooseDebtor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un débiteur'**
+  String get expensesChooseDebtor;
+
+  /// No description provided for @expensesCreditorsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créanciers'**
+  String get expensesCreditorsLabel;
+
+  /// No description provided for @expensesDebtType.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dette'**
+  String get expensesDebtType;
+
+  /// No description provided for @expensesDebtOwesTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'{debtor} doit à {creditors}'**
+  String expensesDebtOwesTo(Object debtor, Object creditors);
+
   /// No description provided for @expensesDateLabel.
   ///
   /// In fr, this message translates to:

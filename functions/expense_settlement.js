@@ -39,7 +39,9 @@ function participantSharesFromFirestore(raw) {
 
 function operationTypeFromFirestore(raw) {
   const s = (raw == null ? '' : String(raw)).trim().toLowerCase();
-  return s === 'settlement' ? 'settlement' : 'expense';
+  if (s === 'settlement') return 'settlement';
+  if (s === 'debt') return 'debt';
+  return 'expense';
 }
 
 /**
@@ -181,11 +183,21 @@ function computeBalances(expenses, groupsMap = {}) {
     const bucket = result[currency];
 
     const shares = participantSharesForExpense(expense, participants, groupsMap);
-    for (const participantId of participants) {
-      const share = shares[participantId] ?? 0;
-      bucket[participantId] = (bucket[participantId] ?? 0) - share;
+    if (expense.operationType === 'debt') {
+      // Group debt: paidBy is the debtor, participants are the creditors.
+      // Mirror of an expense: debtor loses the total, each creditor gains its share.
+      for (const participantId of participants) {
+        const share = shares[participantId] ?? 0;
+        bucket[participantId] = (bucket[participantId] ?? 0) + share;
+      }
+      bucket[paidBy] = (bucket[paidBy] ?? 0) - amount;
+    } else {
+      for (const participantId of participants) {
+        const share = shares[participantId] ?? 0;
+        bucket[participantId] = (bucket[participantId] ?? 0) - share;
+      }
+      bucket[paidBy] = (bucket[paidBy] ?? 0) + amount;
     }
-    bucket[paidBy] = (bucket[paidBy] ?? 0) + amount;
   }
 
   for (const currency of Object.keys(result)) {
@@ -293,7 +305,9 @@ function computeGroupSummary(expenses) {
   const paidByTotalsByCurrency = {};
 
   for (const expense of expenses) {
-    if (expense.operationType !== 'expense') continue;
+    if (expense.operationType !== 'expense' && expense.operationType !== 'debt') {
+      continue;
+    }
     const currency = expense.currency.trim().toUpperCase();
     if (!currency) continue;
     const amount = expense.amount;
@@ -302,6 +316,10 @@ function computeGroupSummary(expenses) {
     postTotalsByCurrency[currency] = roundMoney(
       (postTotalsByCurrency[currency] ?? 0) + amount
     );
+
+    // A debt has no payer: paidBy is the debtor, so it never feeds the
+    // "paid by" totals.
+    if (expense.operationType === 'debt') continue;
 
     const paidBy = expense.paidBy.trim();
     if (!paidBy) continue;
